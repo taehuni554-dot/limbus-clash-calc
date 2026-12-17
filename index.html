@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>림버스 컴퍼니 합 승률 계산기</title>
+  <style>
+    :root {
+      --bg-main: #0c0e14;
+      --bg-card: #151924;
+      --bg-input: #1e2433;
+      --border: #2a3246;
+      --text-main: #f3f5fa;
+      --text-sub: #9aa4bc;
+      --ally-gold: #f5c451;
+      --enemy-red: #e04856;
+      --win-color: #4cd98b;
+      --lose-color: #ff5c6c;
+      --tie-color: #eab308;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #181e2e 0%, var(--bg-main) 65%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      padding: 20px 14px 48px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    header h1 {
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--text-sub);
+      font-size: 0.9rem;
+    }
+
+    .result-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .win-rate-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .win-rate-label {
+      font-size: 0.95rem;
+      color: var(--text-sub);
+    }
+
+    .win-rate-right {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .verdict-badge {
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .win-rate-value {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--win-color);
+    }
+
+    .prob-bar {
+      display: flex;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #232a3b;
+      margin-bottom: 14px;
+    }
+
+    .prob-win {
+      background: var(--win-color);
+      transition: width 0.2s ease;
+    }
+
+    .prob-tie {
+      background: var(--tie-color);
+      transition: width 0.2s ease;
+    }
+
+    .prob-lose {
+      background: var(--lose-color);
+      transition: width 0.2s ease;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--bg-input);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .stat-box .k {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .stat-box .v {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .fighters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .fighter-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .fighter-card.ally {
+      border-top: 3px solid var(--ally-gold);
+    }
+
+    .fighter-card.enemy {
+      border-top: 3px solid var(--enemy-red);
+    }
+
+    .fighter-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .coin-preview-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #10141d;
+      border: 1px solid #232a3c;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+
+    .coin-slot {
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .coin-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .coin-slot.ally img {
+      filter: drop-shadow(0 0 6px rgba(245, 196, 81, 0.55));
+    }
+
+    .coin-slot.enemy img {
+      filter: hue-rotate(-32deg) saturate(1.45) brightness(0.88) drop-shadow(0 0 6px rgba(224, 72, 86, 0.55));
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .field input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 0.95rem;
+    }
+
+    .field input:focus {
+      outline: none;
+      border-color: var(--ally-gold);
+    }
+
+    .note {
+      margin-top: 16px;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      text-align: center;
+    }
+
+    details.guide-section {
+      margin-top: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    details.guide-section > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.12rem;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    details.guide-section > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.guide-section > summary::after {
+      content: "펼치기 ▼";
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    details.guide-section[open] > summary::after {
+      content: "접기 ▲";
+    }
+
+    .guide-body {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .guide-box {
+      background: var(--bg-input);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .guide-box h3 {
+      font-size: 0.98rem;
+      margin-bottom: 8px;
+      color: var(--ally-gold);
+    }
+
+    .guide-box ul {
+      padding-left: 18px;
+      font-size: 0.86rem;
+      color: var(--text-sub);
+    }
+
+    .guide-box li {
+      margin-bottom: 6px;
+    }
+
+    .guide-box li strong {
+      color: var(--text-main);
+    }
+
+    .verdict-table-wrap {
+      overflow-x: auto;
+    }
+
+    .verdict-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    .verdict-table th,
+    .verdict-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .verdict-table th {
+      color: var(--text-sub);
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .verdict-table td:last-child {
+      color: var(--text-sub);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>림버스 컴퍼니 합 승률 계산기</h1>
+      <p>코인 최대 9개 지원 · 이항 분포 및 동적 계획법(DP) 기반 연속 합 승률 계산</p>
+    </header>
+
+    <section class="result-banner">
+      <div class="win-rate-main">
+        <span class="win-rate-label">아군 최종 합 승리 확률</span>
+        <div class="win-rate-right">
+          <span class="verdict-badge" id="verdictBadge">균형</span>
+          <span class="win-rate-value" id="finalWinRate">0.00%</span>
+        </div>
+      </div>
+      <div class="prob-bar">
+        <div class="prob-win" id="barWin" style="width: 50%;"></div>
+        <div class="prob-tie" id="barTie" style="width: 0%;"></div>
+        <div class="prob-lose" id="barLose" style="width: 50%;"></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="k">아군 첫 합 승 / 무 / 패</div>
+          <div class="v" id="firstClashText">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="k">아군 코인 앞면 확률</div>
+          <div class="v" id="allyProbText">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="k">적군 코인 앞면 확률</div>
+          <div class="v" id="enemyProbText">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="k">예상 합 횟수</div>
+          <div class="v" id="expectedRoundsText">-</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="fighters-grid">
+      <div class="fighter-card ally">
+        <div class="fighter-title">
+          <span>아군</span>
+          <span id="allyEffBase">유효 기본 위력: -</span>
+        </div>
+        <div class="coin-preview-strip" id="allyCoinsPreview"></div>
+        <div class="input-row">
+          <div class="field">
+            <label for="allyBase">기본 위력</label>
+            <input type="number" id="allyBase" value="5" />
+          </div>
+          <div class="field">
+            <label for="allyCoinPower">코인 위력</label>
+            <input type="number" id="allyCoinPower" value="4" />
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="field">
+            <label for="allyCoins">코인 수 (1~9)</label>
+            <input type="number" id="allyCoins" min="1" max="9" value="3" />
+          </div>
+          <div class="field">
+            <label for="allySanity">정신력 (-45~45)</label>
+            <input type="number" id="allySanity" min="-45" max="45" value="20" />
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="field">
+            <label for="allyLevel">공격 레벨</label>
+            <input type="number" id="allyLevel" value="45" />
+          </div>
+          <div class="field">
+            <label for="allyPowerMod">합 위력 증감</label>
+            <input type="number" id="allyPowerMod" value="0" />
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="field">
+            <label for="allyParalysis">마비</label>
+            <input type="number" id="allyParalysis" min="0" value="0" />
+          </div>
+          <div class="field"></div>
+        </div>
+      </div>
+
+      <div class="fighter-card enemy">
+        <div class="fighter-title">
+          <span>적군</span>
+          <span id="enemyEffBase">유효 기본 위력: -</span>
+        </div>
+        <div class="coin-preview-strip" id="enemyCoinsPreview"></div>
+        <div class="input-row">
+          <div class="field">
+            <label for="enemyBase">기본 위력</label>
+            <input type="number" id="enemyBase" value="4" />
+          </div>
+          <div class="field">
+            <label for="enemyCoinPower">코인 위력</label>
+            <input type="number" id="enemyCoinPower" value="5" />
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="field">
+            <label for="enemyCoins">코인 수 (1~9)</label>
+            <input type="number" id="enemyCoins" min="1" max="9" value="3" />
+          </div>
+          <div class="field">
+            <label for="enemySanity">정신력 (-45~45)</label>
+            <input type="number" id="enemySanity" min="-45" max="45" value="0" />
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="field">
+            <label for="enemyLevel">공격 레벨</label>
+            <input type="number" id="enemyLevel" value="45" />
+          </div>
+          <div class="field">
+            <label for="enemyPowerMod">합 위력 증감</label>
+            <input type="number" id="enemyPowerMod" value="0" />
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="field">
+            <label for="enemyParalysis">마비</label>
+            <input type="number" id="enemyParalysis" min="0" value="0" />
+          </div>
+          <div class="field"></div>
+        </div>
+      </div>
+    </section>
+
+    <p class="note">
+      ※ 코인 앞면 확률은 5%~95% 범위로 제한되며, 공격 레벨 차이 보정은 3레벨당 위력 +1, 마비는 굴려지는 코인 수만큼 소모되며 해당 코인의 위력 변동을 0으로 만듭니다.
+    </p>
+
+    <details class="guide-section" aria-label="사용 설명 및 계산 기준">
+      <summary>사용 설명 및 계산 기준</summary>
+
+      <div class="guide-body">
+        <div class="guide-grid">
+          <div class="guide-box">
+            <h3>사용 방법</h3>
+            <ul>
+              <li><strong>스킬 및 상태 입력:</strong> 아군과 적군 카드에 기본 위력, 코인 위력, 코인 수(1~9개), 정신력(-45~45), 공격 레벨, 합 위력 증감, 마비를 입력합니다.</li>
+              <li><strong>실시간 계산:</strong> 값을 변경할 때마다 이항 분포와 동적 계획법(DP)으로 연속 합 최종 승률, 첫 합 승/무/패 확률, 예상 합 횟수가 즉시 갱신됩니다.</li>
+              <li><strong>코인 미리보기:</strong> 설정한 코인 수만큼 아군·적군 코인 슬롯이 표시되며, 같은 폴더의 <code>CoinIconGlow.png</code> 이미지를 기본 코인으로 사용합니다.</li>
+            </ul>
+          </div>
+
+          <div class="guide-box">
+            <h3>계산 기준</h3>
+            <ul>
+              <li><strong>코인 앞면 확률:</strong> <code>0.5 + (정신력 / 100)</code> 공식을 적용하되, 정신력은 <code>-45~45</code>로 제한되며 최종 앞면 확률은 <strong>최소 5% ~ 최대 95%</strong>로 보정됩니다.</li>
+              <li><strong>마비 적용 및 소모:</strong> 현재 남은 코인 <code>c</code>개와 남은 마비 <code>m</code>에 대해 앞쪽 <code>min(m, c)</code>개 코인은 위력 변동이 <code>0</code>이 되고, 나머지 <code>max(0, c - m)</code>개 코인만 앞면 확률 <code>p</code>에 따라 위력이 더해집니다. 합이 1회 진행될 때 굴린 코인 수만큼 마비가 차감(<code>max(0, m - c)</code>)됩니다.</li>
+              <li><strong>공격 레벨 보정:</strong> 아군과 적군 공격 레벨 차이를 기준으로 레벨이 높은 쪽에 <code>⌊레벨 차이 / 3⌋</code>만큼 유효 기본 위력 보너스가 더해집니다.</li>
+              <li><strong>유효 기본 위력 및 위력 분포:</strong> <code>기본 위력 + 합 위력 증감 + 공격 레벨 보정</code>에 정상 적용 코인 중 앞면 코인 수 <code>k</code>와 <code>코인 위력</code>을 곱해 단일 합 위력 분포를 구합니다.</li>
+              <li><strong>연속 합 승률(DP) 및 동률 처리:</strong> 합에서 이기면 상대 코인 1개 파괴, 지면 내 코인 1개 파괴, 비기면 코인 유지로 전이되며, 매 합 코인별 마비 소모가 반영된 DP와 무한 등비급수로 한쪽 코인이 0이 될 때까지의 최종 승률을 계산합니다.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="verdict-table-wrap">
+          <table class="verdict-table">
+            <thead>
+              <tr>
+                <th>유불리 판정</th>
+                <th>아군 최종 합 승률 기준</th>
+                <th>해석</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>매우 우세</strong></td>
+                <td>90% ~ 100%</td>
+                <td>연속 합 기준 아군 승리가 매우 유력한 상황</td>
+              </tr>
+              <tr>
+                <td><strong>우세</strong></td>
+                <td>60% ~ 90% 미만</td>
+                <td>아군이 유리한 우위를 점하고 있는 상황</td>
+              </tr>
+              <tr>
+                <td><strong>균형</strong></td>
+                <td>40% ~ 60% 미만</td>
+                <td>양측의 승산이 팽팽하게 맞서는 상황</td>
+              </tr>
+              <tr>
+                <td><strong>불리</strong></td>
+                <td>10% ~ 40% 미만</td>
+                <td>적군이 유리하며 아군 코인 소모 위험이 큰 상황</td>
+              </tr>
+              <tr>
+                <td><strong>매우 불리</strong></td>
+                <td>0% ~ 10% 미만</td>
+                <td>연속 합 기준 아군 패배 가능성이 매우 높은 상황</td>
+              </tr>
+              <tr>
+                <td><strong>무승부</strong></td>
+                <td>무한 동률 시</td>
+                <td>양측의 합 결과가 무한히 같아 승부가 나지 않는 상황</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <script>
+    const COIN_IMAGE_SRC = "CoinIconGlow.png";
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function getCoinProb(sanity) {
+      const clamped = clamp(Number(sanity) || 0, -45, 45);
+      return clamp(0.5 + clamped / 100, 0.05, 0.95);
+    }
+
+    function nCr(n, r) {
+      if (r < 0 || r > n) return 0;
+      let res = 1;
+      for (let i = 1; i <= r; i++) {
+        res = (res * (n - i + 1)) / i;
+      }
+      return res;
+    }
+
+    function getPowerDistribution(coins, paralysis, p, effBase, coinPower) {
+      const c = Math.max(0, coins);
+      const m = Math.max(0, paralysis);
+      const activeCoins = Math.max(0, c - m);
+      const map = new Map();
+
+      for (let k = 0; k <= activeCoins; k++) {
+        const prob = nCr(activeCoins, k) * Math.pow(p, k) * Math.pow(1 - p, activeCoins - k);
+        const power = effBase + k * coinPower;
+        map.set(power, (map.get(power) || 0) + prob);
+      }
+      return map;
+    }
+
+    function getSingleClashOutcome(distA, distE) {
+      let pWin = 0;
+      let pLose = 0;
+      let pTie = 0;
+
+      for (const [powA, probA] of distA.entries()) {
+        for (const [powE, probE] of distE.entries()) {
+          const joint = probA * probE;
+          if (powA > powE) pWin += joint;
+          else if (powA < powE) pLose += joint;
+          else pTie += joint;
+        }
+      }
+      return { pWin, pLose, pTie };
+    }
+
+    function getVerdict(winPct, isInfiniteTie) {
+      if (isInfiniteTie) return { text: "무승부", color: "#eab308" };
+      if (winPct >= 90) return { text: "매우 우세", color: "#4cd98b" };
+      if (winPct >= 60) return { text: "우세", color: "#8ae8b2" };
+      if (winPct >= 40) return { text: "균형", color: "#f5c451" };
+      if (winPct >= 10) return { text: "불리", color: "#ff8c7a" };
+      return { text: "매우 불리", color: "#ff4757" };
+    }
+
+    function renderCoins(containerId, count, side) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      for (let i = 1; i <= count; i++) {
+        const slot = document.createElement("div");
+        slot.className = `coin-slot ${side}`;
+        const img = document.createElement("img");
+        img.src = COIN_IMAGE_SRC;
+        img.alt = side === "ally" ? `아군 코인 ${i}` : `적군 코인 ${i}`;
+        slot.appendChild(img);
+        el.appendChild(slot);
+      }
+    }
+
+    function recalculate() {
+      const allyCoinsInput = document.getElementById("allyCoins");
+      const enemyCoinsInput = document.getElementById("enemyCoins");
+      const allyParalysisInput = document.getElementById("allyParalysis");
+      const enemyParalysisInput = document.getElementById("enemyParalysis");
+
+      const nA = clamp(parseInt(allyCoinsInput.value, 10) || 1, 1, 9);
+      const nE = clamp(parseInt(enemyCoinsInput.value, 10) || 1, 1, 9);
+      const mA = Math.max(0, parseInt(allyParalysisInput.value, 10) || 0);
+      const mE = Math.max(0, parseInt(enemyParalysisInput.value, 10) || 0);
+
+      allyCoinsInput.value = nA;
+      enemyCoinsInput.value = nE;
+      allyParalysisInput.value = mA;
+      enemyParalysisInput.value = mE;
+
+      renderCoins("allyCoinsPreview", nA, "ally");
+      renderCoins("enemyCoinsPreview", nE, "enemy");
+
+      const allyBase = Number(document.getElementById("allyBase").value) || 0;
+      const allyCoinPower = Number(document.getElementById("allyCoinPower").value) || 0;
+      const allySanity = Number(document.getElementById("allySanity").value) || 0;
+      const allyLevel = Number(document.getElementById("allyLevel").value) || 0;
+      const allyPowerMod = Number(document.getElementById("allyPowerMod").value) || 0;
+
+      const enemyBase = Number(document.getElementById("enemyBase").value) || 0;
+      const enemyCoinPower = Number(document.getElementById("enemyCoinPower").value) || 0;
+      const enemySanity = Number(document.getElementById("enemySanity").value) || 0;
+      const enemyLevel = Number(document.getElementById("enemyLevel").value) || 0;
+      const enemyPowerMod = Number(document.getElementById("enemyPowerMod").value) || 0;
+
+      const pA = getCoinProb(allySanity);
+      const pE = getCoinProb(enemySanity);
+
+      const levelDiff = allyLevel - enemyLevel;
+      const allyLevelBonus = levelDiff > 0 ? Math.floor(levelDiff / 3) : 0;
+      const enemyLevelBonus = levelDiff < 0 ? Math.floor(Math.abs(levelDiff) / 3) : 0;
+
+      const effBaseA = allyBase + allyPowerMod + allyLevelBonus;
+      const effBaseE = enemyBase + enemyPowerMod + enemyLevelBonus;
+
+      document.getElementById("allyEffBase").textContent = `유효 기본 위력: ${effBaseA}`;
+      document.getElementById("enemyEffBase").textContent = `유효 기본 위력: ${effBaseE}`;
+
+      const memoWin = new Map();
+      const memoRounds = new Map();
+      const memoInfTie = new Map();
+      const visiting = new Set();
+
+      function solve(i, j, pa, pe) {
+        if (i > 0 && j === 0) return { win: 1, rounds: 0, infTie: false };
+        if (j > 0 && i === 0) return { win: 0, rounds: 0, infTie: false };
+
+        const key = `${i},${j},${pa},${pe}`;
+        if (memoWin.has(key)) {
+          return {
+            win: memoWin.get(key),
+            rounds: memoRounds.get(key),
+            infTie: memoInfTie.get(key),
+          };
+        }
+
+        const nextPa = Math.max(0, pa - i);
+        const nextPe = Math.max(0, pe - j);
+
+        if (pa === 0 && pe === 0 && visiting.has(key)) {
+          return { win: 0.5, rounds: 0, infTie: false, cyclicTie: true };
+        }
+
+        visiting.add(key);
+
+        const distA = getPowerDistribution(i, pa, pA, effBaseA, allyCoinPower);
+        const distE = getPowerDistribution(j, pe, pE, effBaseE, enemyCoinPower);
+        const { pWin, pLose, pTie } = getSingleClashOutcome(distA, distE);
+
+        const winBranch = solve(i, j - 1, nextPa, nextPe);
+        const loseBranch = solve(i - 1, j, nextPa, nextPe);
+        const tieBranch = solve(i, j, nextPa, nextPe);
+
+        visiting.delete(key);
+
+        if (pa === 0 && pe === 0 && tieBranch.cyclicTie) {
+          const denom = 1 - pTie;
+          if (denom <= 1e-12) {
+            memoWin.set(key, 0.5);
+            memoRounds.set(key, 0);
+            memoInfTie.set(key, true);
+            return { win: 0.5, rounds: 0, infTie: true };
+          }
+          const winProb = (pWin * winBranch.win + pLose * loseBranch.win) / denom;
+          const expRound = (1 + pWin * winBranch.rounds + pLose * loseBranch.rounds) / denom;
+          memoWin.set(key, winProb);
+          memoRounds.set(key, expRound);
+          memoInfTie.set(key, false);
+          return { win: winProb, rounds: expRound, infTie: false };
+        }
+
+        const winProb = pWin * winBranch.win + pLose * loseBranch.win + pTie * tieBranch.win;
+        const expRound = 1 + pWin * winBranch.rounds + pLose * loseBranch.rounds + pTie * tieBranch.rounds;
+        const isInfTie =
+          (pTie >= 1 - 1e-12 && tieBranch.infTie) ||
+          (pWin <= 1e-12 && pLose <= 1e-12 && tieBranch.infTie);
+
+        memoWin.set(key, winProb);
+        memoRounds.set(key, expRound);
+        memoInfTie.set(key, isInfTie);
+        return { win: winProb, rounds: expRound, infTie: isInfTie };
+      }
+
+      const distA0 = getPowerDistribution(nA, mA, pA, effBaseA, allyCoinPower);
+      const distE0 = getPowerDistribution(nE, mE, pE, effBaseE, enemyCoinPower);
+      const firstOutcome = getSingleClashOutcome(distA0, distE0);
+
+      const result = solve(nA, nE, mA, mE);
+      const finalWin = result.win;
+      const finalLose = 1 - finalWin;
+      const winPct = finalWin * 100;
+      const rounds = result.rounds;
+      const isInfiniteTie = Boolean(result.infTie) || !(Number.isFinite(rounds) && rounds > 0);
+      const verdict = getVerdict(winPct, isInfiniteTie);
+
+      const winRateEl = document.getElementById("finalWinRate");
+      winRateEl.textContent = `${winPct.toFixed(2)}%`;
+      winRateEl.style.color = verdict.color;
+
+      const verdictEl = document.getElementById("verdictBadge");
+      verdictEl.textContent = verdict.text;
+      verdictEl.style.color = verdict.color;
+
+      document.getElementById("barWin").style.width = `${winPct.toFixed(2)}%`;
+      document.getElementById("barTie").style.width = `0%`;
+      document.getElementById("barLose").style.width = `${(finalLose * 100).toFixed(2)}%`;
+
+      document.getElementById("firstClashText").textContent =
+        `${(firstOutcome.pWin * 100).toFixed(1)}% / ${(firstOutcome.pTie * 100).toFixed(1)}% / ${(firstOutcome.pLose * 100).toFixed(1)}%`;
+      document.getElementById("allyProbText").textContent = `${(pA * 100).toFixed(0)}%`;
+      document.getElementById("enemyProbText").textContent = `${(pE * 100).toFixed(0)}%`;
+      document.getElementById("expectedRoundsText").textContent =
+        Number.isFinite(rounds) && rounds > 0 ? `${rounds.toFixed(2)}회` : "무한 동률";
+    }
+
+    document.querySelectorAll("input").forEach((input) => {
+      input.addEventListener("input", recalculate);
+    });
+
+    recalculate();
+  </script>
+</body>
+</html>
