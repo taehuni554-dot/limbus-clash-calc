@@ -637,6 +637,26 @@
       }
     }
 
+    function normalizeInputsOnCommit() {
+      const allyCoinsInput = document.getElementById("allyCoins");
+      const enemyCoinsInput = document.getElementById("enemyCoins");
+      const allyParalysisInput = document.getElementById("allyParalysis");
+      const enemyParalysisInput = document.getElementById("enemyParalysis");
+
+      if (allyCoinsInput.value !== "") {
+        allyCoinsInput.value = clamp(parseInt(allyCoinsInput.value, 10) || 1, 1, 9);
+      }
+      if (enemyCoinsInput.value !== "") {
+        enemyCoinsInput.value = clamp(parseInt(enemyCoinsInput.value, 10) || 1, 1, 9);
+      }
+      if (allyParalysisInput.value !== "") {
+        allyParalysisInput.value = Math.max(0, parseInt(allyParalysisInput.value, 10) || 0);
+      }
+      if (enemyParalysisInput.value !== "") {
+        enemyParalysisInput.value = Math.max(0, parseInt(enemyParalysisInput.value, 10) || 0);
+      }
+    }
+
     function recalculate() {
       const allyCoinsInput = document.getElementById("allyCoins");
       const enemyCoinsInput = document.getElementById("enemyCoins");
@@ -647,11 +667,6 @@
       const nE = clamp(parseInt(enemyCoinsInput.value, 10) || 1, 1, 9);
       const mA = Math.max(0, parseInt(allyParalysisInput.value, 10) || 0);
       const mE = Math.max(0, parseInt(enemyParalysisInput.value, 10) || 0);
-
-      allyCoinsInput.value = nA;
-      enemyCoinsInput.value = nE;
-      allyParalysisInput.value = mA;
-      enemyParalysisInput.value = mE;
 
       renderCoins("allyCoinsPreview", nA, "ally");
       renderCoins("enemyCoinsPreview", nE, "enemy");
@@ -780,6 +795,14 @@
 
     document.querySelectorAll("input").forEach((input) => {
       input.addEventListener("input", recalculate);
+      input.addEventListener("change", () => {
+        normalizeInputsOnCommit();
+        recalculate();
+      });
+      input.addEventListener("blur", () => {
+        normalizeInputsOnCommit();
+        recalculate();
+      });
     });
 
     recalculate();
