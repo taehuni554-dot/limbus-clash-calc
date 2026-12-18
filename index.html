@@ -7,9 +7,12 @@
   <style>
     :root {
       --bg-main: #0c0e14;
+      --bg-grad-top: #181e2e;
       --bg-card: #151924;
       --bg-input: #1e2433;
+      --bg-strip: #10141d;
       --border: #2a3246;
+      --border-strip: #232a3c;
       --text-main: #f3f5fa;
       --text-sub: #9aa4bc;
       --ally-gold: #f5c451;
@@ -17,6 +20,20 @@
       --win-color: #4cd98b;
       --lose-color: #ff5c6c;
       --tie-color: #eab308;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    body.light-mode {
+      --bg-main: #eef2f7;
+      --bg-grad-top: #ffffff;
+      --bg-card: #ffffff;
+      --bg-input: #f3f6fa;
+      --bg-strip: #e9eef5;
+      --border: #d2dae6;
+      --border-strip: #c6d0de;
+      --text-main: #141923;
+      --text-sub: #586376;
+      --shadow: 0 10px 24px rgba(20, 25, 35, 0.08);
     }
 
     * {
@@ -26,12 +43,13 @@
     }
 
     body {
-      background: radial-gradient(circle at top, #181e2e 0%, var(--bg-main) 65%);
+      background: radial-gradient(circle at top, var(--bg-grad-top) 0%, var(--bg-main) 65%);
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
       line-height: 1.5;
       padding: 20px 14px 48px;
       min-height: 100vh;
+      transition: background 0.2s ease, color 0.2s ease;
     }
 
     .container {
@@ -40,19 +58,49 @@
     }
 
     header {
-      text-align: center;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
       margin-bottom: 22px;
     }
 
-    header h1 {
+    .header-text h1 {
       font-size: 1.55rem;
       letter-spacing: -0.02em;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
-    header p {
+    .header-text p {
       color: var(--text-sub);
       font-size: 0.9rem;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .action-btn:hover {
+      border-color: var(--ally-gold);
+    }
+
+    .action-btn:active {
+      transform: scale(0.98);
     }
 
     .result-banner {
@@ -61,7 +109,7 @@
       border-radius: 16px;
       padding: 20px;
       margin-bottom: 18px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      box-shadow: var(--shadow);
     }
 
     .win-rate-main {
@@ -89,7 +137,7 @@
       font-weight: 700;
       padding: 3px 10px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(128, 128, 128, 0.14);
     }
 
     .win-rate-value {
@@ -103,7 +151,7 @@
       height: 12px;
       border-radius: 999px;
       overflow: hidden;
-      background: #232a3b;
+      background: var(--bg-input);
       margin-bottom: 14px;
     }
 
@@ -156,6 +204,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px;
+      box-shadow: var(--shadow);
     }
 
     .fighter-card.ally {
@@ -182,8 +231,8 @@
       min-height: 46px;
       padding: 10px 12px;
       border-radius: 12px;
-      background: #10141d;
-      border: 1px solid #232a3c;
+      background: var(--bg-strip);
+      border: 1px solid var(--border-strip);
       margin-bottom: 14px;
       align-items: center;
     }
@@ -258,7 +307,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px 20px 20px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+      box-shadow: var(--shadow);
     }
 
     details.guide-section > summary {
@@ -346,7 +395,7 @@
     .verdict-table th {
       color: var(--text-sub);
       font-weight: 600;
-      background: rgba(255, 255, 255, 0.03);
+      background: rgba(128, 128, 128, 0.06);
     }
 
     .verdict-table td:last-child {
@@ -357,8 +406,14 @@
 <body>
   <div class="container">
     <header>
-      <h1>림버스 컴퍼니 합 승률 계산기</h1>
-      <p>코인 최대 9개 지원 · 이항 분포 및 동적 계획법(DP) 기반 연속 합 승률 계산</p>
+      <div class="header-text">
+        <h1>림버스 컴퍼니 합 승률 계산기</h1>
+        <p>코인 최대 9개 지원 · 이항 분포 및 동적 계획법(DP) 기반 연속 합 승률 계산</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="action-btn" id="themeToggleBtn" aria-label="다크 또는 라이트 모드 전환">라이트 모드</button>
+        <button type="button" class="action-btn" id="resetBtn" aria-label="입력값 초기화">입력값 초기화</button>
+      </div>
     </header>
 
     <section class="result-banner">
@@ -565,6 +620,24 @@
 
   <script>
     const COIN_IMAGE_SRC = "CoinIconGlow.png";
+    const THEME_STORAGE_KEY = "limbus_clash_theme";
+
+    const DEFAULT_VALUES = {
+      allyBase: 3,
+      allyCoinPower: 3,
+      allyCoins: 3,
+      allySanity: 0,
+      allyLevel: 45,
+      allyPowerMod: 0,
+      allyParalysis: 0,
+      enemyBase: 3,
+      enemyCoinPower: 3,
+      enemyCoins: 3,
+      enemySanity: 0,
+      enemyLevel: 45,
+      enemyPowerMod: 0,
+      enemyParalysis: 0,
+    };
 
     function clamp(val, min, max) {
       return Math.max(min, Math.min(max, val));
@@ -793,6 +866,24 @@
         Number.isFinite(rounds) && rounds > 0 ? `${rounds.toFixed(2)}회` : "무한 동률";
     }
 
+    function applyTheme(mode) {
+      const isLight = mode === "light";
+      document.body.classList.toggle("light-mode", isLight);
+      const btn = document.getElementById("themeToggleBtn");
+      btn.textContent = isLight ? "다크 모드" : "라이트 모드";
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, isLight ? "light" : "dark");
+      } catch (_) {}
+    }
+
+    function resetInputs() {
+      Object.entries(DEFAULT_VALUES).forEach(([id, value]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value;
+      });
+      recalculate();
+    }
+
     document.querySelectorAll("input").forEach((input) => {
       input.addEventListener("input", recalculate);
       input.addEventListener("change", () => {
@@ -805,6 +896,18 @@
       });
     });
 
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      const nextMode = document.body.classList.contains("light-mode") ? "dark" : "light";
+      applyTheme(nextMode);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", resetInputs);
+
+    let savedTheme = "dark";
+    try {
+      savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "dark";
+    } catch (_) {}
+    applyTheme(savedTheme);
     recalculate();
   </script>
 </body>
